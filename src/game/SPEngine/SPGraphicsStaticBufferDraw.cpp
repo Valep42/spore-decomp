@@ -354,39 +354,40 @@ void cStaticBuffer::SnapshotPending()
   }
 }
 
+// eastl::vector<buffer*>::push_back as the two retention vectors use it (DoInsertValue is 0x006ec4a0).
+struct BufferPtrVector_7a4710 {
+  u32* mpBegin;
+  u32* mpEnd;
+  u32* mpCapacity;
+  void push_back(const u32& value)
+  {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) u32(value);
+    else
+      ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
+  }
+};
 // @ 0x007a4710
 void cStaticBuffer::Flush()
 {
-  cStaticBuffer* const d = &g_pStaticBufferDraw->buffer;
-  if ((d->mVertexBuffers.mpEnd - d->mVertexBuffers.mpBegin != 0) ||
-      (d->mUnk40 != 0)) {
+  cStaticBufferDraw* const draw = gStaticBufferDraw;
+  if (draw->mField20 || draw->mField40)
     SnapshotPending();
+  if (draw->mField0c != 0) {
+    ((VertexBufferRaw*)draw->mField0c)->Unlock();
+    ((BufferPtrVector_7a4710*)&mVecA)->push_back((u32&)draw->mField0c);
+    draw->mField0c = 0;
+    draw->mField14 = 0;
+    draw->mField10 = 0;
+    draw->mField08 = 0;
   }
-  if (mVecA.mUnk0c != 0) {
-    ((VertexBufferRaw*)(size_t)mVecA.mUnk0c)->Unlock();
-    if (mVertexBuffers.mpEnd < mVertexBuffers.mpCapacity) {
-      *(u32*)mVertexBuffers.mpEnd = mVecA.mUnk0c;
-      mVertexBuffers.mpEnd = (MeshElement*)((char*)mVertexBuffers.mpEnd + 4);
-    } else {
-      ((S8*)&mVertexBuffers)->m4a0((int*)mVertexBuffers.mpEnd, (int*)&mVecA.mUnk0c);
-    }
-    mVecA.mUnk0c = 0;
-    mVecA.mUnk14 = 0;
-    mVecA.mUnk10 = 0;
-    mVecA.mUnk08 = 0;
-  }
-  if (mUnk28 != 0) {
-    ((IndexBufferRaw*)(size_t)mUnk28)->Unlock(&mDrawVector.mpEnd);
-    if (mDrawVector.mpBegin < mDrawVector.mpCapacity) {
-      *(u32*)mDrawVector.mpBegin = mUnk28;
-      mDrawVector.mpBegin = (MeshElement*)((char*)mDrawVector.mpBegin + 4);
-    } else {
-      ((S8*)&mDrawVector)->m4a0((int*)mDrawVector.mpBegin, (int*)&mUnk28);
-    }
-    mUnk28 = 0;
-    mDrawVector.mpEnd = 0;
-    mDrawVector.mpCapacity = 0;
-    mUnk3c = 0;
+  if (draw->mField28 != 0) {
+    ((IndexBufferRaw*)draw->mField28)->Unlock(draw->_pad34);
+    ((BufferPtrVector_7a4710*)&mVertexBuffers)->push_back((u32&)draw->mField28);
+    draw->mField28 = 0;
+    draw->mField30 = 0;
+    draw->mField2c = 0;
+    draw->mField24 = 0;
   }
 }
 
