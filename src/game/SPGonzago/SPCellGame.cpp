@@ -5984,14 +5984,33 @@ int FUN_00e66dd0(int a, int b)
 }
 
 // @ 0x00e66e50
+static inline KeyMap::Entry* FindKey_e66e50(KeyMap* map, int& key, int keyVal)
+{
+    u32 compare = *(u8*)&map->mCompare;
+    KeyMap::Entry* first = map->mpBegin;
+    KeyMap::Entry* last = map->mpEnd;
+    eastl::pair<KeyMap::Entry*, KeyMap::Entry*> range;
+    key = keyVal;
+    KeyMap::Entry* const itLower = (KeyMap::Entry*)FUN_00b41ea0(first, last, (void*)&key, (u8)compare);
+    if ((itLower == last) || keyVal < itLower->first) {
+        range.first = itLower;
+        range.second = itLower;
+    } else {
+        KeyMap::Entry* itUpper(itLower);
+        range.first = itLower;
+        range.second = ++itUpper;
+    }
+    return (range.first != range.second) ? range.first : last;
+}
 int FUN_00e66e50(int a, int b)
 {
-    int key = MakeKey(a, b);
-    KeyMap* map = (KeyMap*)(gCellGame + 0xe0);
-    KeyMap::Entry* it = (KeyMap::Entry*)FUN_00b41ea0(map->mpBegin, map->mpEnd, &key, *(u8*)&map->mCompare);
-    if (it == map->mpEnd || key < it->first) it = map->mpEnd;
-    if (it != map->mpEnd) {
-        int id = *((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
+    int keyVal = MakeKey(a, b);
+    int key;
+    char* game = gCellGame;
+    KeyMap* map = (KeyMap*)(game + 0xe0);
+    KeyMap::Entry* it = FindKey_e66e50(map, key, keyVal);
+    if (it != ((KeyMap*)(game + 0xe0))->mpEnd) {
+        int id = *((KeyMap*)(game + 0xe0))->operatorIndex((KPair*)&key);
         cObjectPool* pool = (cObjectPool*)(gCellGame + 0xc4);
         char* obj = (char*)pool->GetSafe(id);
         if (obj == 0) {
