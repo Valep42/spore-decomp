@@ -13689,21 +13689,28 @@ extern void     FUN_00bc23d0(void* p, void* a, void* b, void* c);
 extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);                  // 0x00da6270 anim helper
 // ---- items of slice s00dbab60 end
 
+// Copy-constructs the payload in place (retail keeps the placement null check).
+static inline void ConstructHealOtherData(cHealOtherData_s00db_a2f0* at, const cHealOtherData_s00db_a2f0* src)
+{
+    if (at != 0)
+        at->Copy(src);
+}
+
 cHealOther* cHealOther::Assign(const cHealOther* other)
 {
     // a signed source tag says "hand over an unowned payload"
     uint8_t argNeg = TagIsNegative(other->mTag);
-    if (argNeg) {
-        if (!TagIsNegative(mTag)) {
-            mData.Reset(0);
-            mTag = other->mTag;
-            return this;
-        }
+    if (argNeg && !TagIsNegative(mTag)) {
+        mData.Reset(0);
+        mTag = other->mTag;
+        return this;
     }
-    if (TagIsNegative(mTag))
-        mData.Copy(&other->mData);
-    else
-        mData = other->mData;
+    if (!argNeg) {
+        if (TagIsNegative(mTag))
+            ConstructHealOtherData(&mData, &other->mData);
+        else
+            mData = other->mData;
+    }
     mTag = other->mTag;
     return this;
 }
