@@ -823,6 +823,7 @@ void WinSlider::Refresh() {
     }
 }
 
+#include "sse_helpers.h"
 // @ 0x984880
 int WinSlider::ComputeValueAtCursor(float x, float y) {
     Layout();
@@ -840,17 +841,9 @@ int WinSlider::ComputeValueAtCursor(float x, float y) {
     if (0.0f > pos) pos = 0.0f;
     if (pos > range) pos = range;
     float frac = pos / range;
-    int r;
-    if (o == 1) {
-        x = (float)(maxV - minV) * frac;
-        __asm { cvtss2si eax, x }
-        __asm { mov r, eax }
-        return minV + r;
-    }
-    x = (float)(maxV - minV) * frac;
-    __asm { cvtss2si eax, x }
-    __asm { mov r, eax }
-    return maxV - r;
+    if (o == 1)
+        return minV + SseRoundToInt((float)(maxV - minV) * frac);
+    return maxV - SseRoundToInt((float)(maxV - minV) * frac);
 }
 
 }}  // namespace
