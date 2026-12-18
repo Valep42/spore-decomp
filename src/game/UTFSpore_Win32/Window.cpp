@@ -1912,14 +1912,14 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   childNode->mpNext = it;
   if (mpWinMgr != 0)
     mpWinMgr->AttachWindow(childWin->AsCanonicalWindow());
-  if (childWin->Init()) {
-    UpdateChildClipFlags();
-    UpdateAncestorFlags();
-    InvalidateRecursive();
-    return true;
+  if (!childWin->Init()) {
+    ChildDelete(childWin);
+    return false;
   }
-  ChildDelete(child);
-  return false;
+  UpdateChildClipFlags();
+  UpdateAncestorFlags();
+  childWin->InvalidateRecursive();
+  return true;
 }
 
 // @ 0x00962950
