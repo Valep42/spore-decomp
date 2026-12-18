@@ -539,6 +539,8 @@ struct IRefCounted {
 template <typename T> struct RefPtrNI {
   T* p;
   RefPtrNI() : p(0) {}
+  ~RefPtrNI() { if (p) p->Release(); }
+  void Assign(T* o) { if (o != p) { T* t = p; if (o) o->AddRef(); p = o; if (t) t->Release(); } }
   __declspec(noinline) RefPtrNI& operator=(T* o) {
     if (o != p) {
       T* t = p;
@@ -556,6 +558,7 @@ template <typename T> struct RefPtr {
   RefPtr(T* o) : p(o) { if (p) p->AddRef(); }
   __declspec(noinline) RefPtr& operator=(const RefPtrNI<T>& x) { return operator=(x.p); }
   ~RefPtr() { if (p) p->Release(); }
+  RefPtr* Clear() { *this = (T*)0; return this; }
   __forceinline RefPtr& operator=(T* o) {
     if (o != p) {
       T* t = p;
@@ -600,11 +603,17 @@ struct IResourceManager {
 };
 IResourceManager* GetManager();                                               // 0x0067dcd0
 
-bool __fastcall AssetDirectoryHasAsset(SP::Pollen::cAssetDirectory* dir, int unused, u64 id); // 0x0054e740
+// cAssetDirectory::GetIsPending(u64) is a thiscall member (retail: push hi; push lo; mov ecx, dir); the generated
+// header has it without a retail address, so the address note lives on this derived view.
+struct cAssetDirectoryView : SP::Pollen::cAssetDirectory {
+  bool IsPending(u64 id);                                                     // 0x0054e740
+};
 
+struct AssetIteratorTag { AssetIteratorTag() {} };
+struct AssetDataRange { const void* mpBegin; const void* mpEnd; };
 struct cPollenAssetData {
   char mData[0x130 - 0x20];
-  void SetData(uint32_t a, uint32_t b, void* c);                            // 0x00613140
+  void assign(const void* first, const void* last, AssetIteratorTag tag);   // 0x00613140
 };
 
 struct cPollenAsset : IRefCounted {
@@ -631,6 +640,21 @@ struct AssetRange {
 };
 
 extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
+extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* first, AssetEntry* last, const u64* key, bool flag) throw(...) {
+  int d = (int)(last - first);
+  while (d > 0) {
+    AssetEntry* i = first;
+    int d2 = d >> 1;
+    i += d2;
+    if (i->key < *key) {
+      first = ++i;
+      d -= d2 + 1;
+    } else {
+      d = d2;
+    }
+  }
+  return first;
+}
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -639,7 +663,17 @@ struct AssetMap {
   uint32_t mAllocA;
   uint32_t mAllocB;
   bool mbFlag;
-  RefPtr<cPollenAsset>* operator_index(const u64& key);                       // 0x00613dd0
+  AssetEntry* insertHint(AssetEntry* hint, const AssetEntry& value);          // 0x00613bf0
+  __declspec(noinline) RefPtr<cPollenAsset>* operator_index(const u64& key) { // 0x00613dd0
+    AssetEntry* const itEnd = mpEnd;
+    AssetEntry* it = LowerBoundPair_007c8160(mpBegin, itEnd, &key, mbFlag);
+    if (it == itEnd || key < it->key) {
+      AssetEntry value;
+      value.key = key;
+      it = insertHint(it, value);
+    }
+    return &it->value;
+  }
   AssetEntry* find(const u64& key) {
     AssetRange r;
     AssetEntry* const itEnd = mpEnd;
@@ -692,20 +726,22 @@ struct IPropertyManagerInternal {
   virtual const EA::Variant* GetPropertyDef(unsigned int key);
 };
 
+static inline cAssetDirectoryView* GetAssetDirectory()
+{
+  return static_cast<cAssetDirectoryView*>(Pollinator_0067cb30()->mpAsssetDirectory);
+}
+
 // @ 0x00614280
 void cAssetCache::AddAsset(u64 id, const void* data)
 {
-  cPollenAsset* asset;
-  RefPtrNI<cPollenAsset> assetRef;
+  RefPtrNI<cPollenAsset> asset;
   AssetEntry* it = mMap.find(id);
   if (it != mMap.mpEnd) {
-    asset = it->value.p;
-    if (!asset) return;
-    asset->AddRef();
+    asset.Assign(it->value.p);
   } else {
     EA::ResourceMan::Key localKey;
-    if (!Pollinator_0067cb30()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
-    if (!AssetDirectoryHasAsset(Pollinator_0067cb30()->mpAsssetDirectory, 0, id)) {
+    if (!GetAssetDirectory()->GetLocalKey(id, &localKey)) return;
+    if (!GetAssetDirectory()->IsPending(id)) {
       if (!GetManager()->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;
@@ -713,28 +749,20 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     key.mType = 0xfd60f0c1;
     key.mGroup = localKey.mGroup;
     RefPtr<IRefCounted> res;
-    IResourceManager* mgr = GetManager();
-    res = 0;
-    if (mgr->GetLoadedResource(&key, &res)) {
-      if (res.p)
-        assetRef = (cPollenAsset*)res.p->Cast(0xaaff1cde);
-      else
-        assetRef = 0;
-      asset = assetRef.p;
+    if (GetManager()->GetLoadedResource(&key, res.Clear())) {
+      asset = res.p ? (cPollenAsset*)res.p->Cast(0xaaff1cde) : 0;
     } else {
-      assetRef = new ("Pollinator", 0, 0, 0, 0) cPollenAsset(id);
-      asset = assetRef.p;
-      asset->mKey = key;
-      RefPtr<cPollenAsset>* slot = mMap.operator_index(id);
-      *slot = assetRef;
+      asset = new ("Pollinator", 0, 0, 0, 0) cPollenAsset(id);
+      asset.p->mKey = key;
+      *mMap.operator_index(id) = asset;
     }
   }
-  if (asset) {
-    asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
+  if (asset.p) {
+    const AssetDataRange* range = (const AssetDataRange*)data;
+    asset.p->mData.assign(range->mpBegin, range->mpEnd, AssetIteratorTag());
     void* area = SP_GetSaveArea(0x11ac19d);
-    GetManager()->WriteResource(asset, 0, area, 0, 0);
-    GetManager()->CacheResource(asset, true);
-    asset->Release();
+    GetManager()->WriteResource(asset.p, 0, area, 0, 0);
+    GetManager()->CacheResource(asset.p, true);
   }
 }
 
