@@ -263,17 +263,19 @@ inline float hkMoppCompilerSettingsBlock::costRange(MoppChainLeaf* leaf)
     return r * this->m_f10;
 }
 
+template <class T> inline T hkMin2(T x, T y) { return x < y ? x : y; }
 // @ 0x011204d0  span cost A: uses face offset +0x20, guard "x < 0 -> 0".
 inline float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
 {
-    float A = leaf->m_f20 - (leaf->m_f0c + leaf->m_f08) * HK_HALF;   // kept on the FPU stack
+    float mid = (leaf->m_f0c + leaf->m_f08) * HK_HALF;
+    float A = leaf->m_f20 - mid;
     float r;
     if (leaf->m_i00 < leaf->m_i04)
     {
         float f1 = leaf->m_f0c - leaf->m_f08;
-        float f2 = (this->m_f1c <= f1) ? this->m_f1c : f1;
+        float f2 = hkMin2(this->m_f1c, f1);
         float s = f1 + f2;
-        r = (s <= HK_ZERO) ? HK_BIG : HK_ONE / s;
+        r = (s > HK_ZERO) ? HK_ONE / s : HK_BIG;
     }
     else
     {
@@ -291,14 +293,15 @@ inline float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
 // @ 0x01120570  span cost B: same as A but face offset +0x38 and guard "x > 0 -> 0".
 inline float hkMoppCompilerSettingsBlock::costSpanB(MoppChainLeaf* leaf)
 {
-    float A = leaf->m_f38 - (leaf->m_f0c + leaf->m_f08) * HK_HALF;   // kept on the FPU stack
+    float mid = (leaf->m_f0c + leaf->m_f08) * HK_HALF;
+    float A = leaf->m_f38 - mid;
     float r;
     if (leaf->m_i00 < leaf->m_i04)
     {
         float f1 = leaf->m_f0c - leaf->m_f08;
-        float f2 = (f1 <= this->m_f1c) ? f1 : this->m_f1c;
-        float s = f2 + f1;
-        r = (s <= HK_ZERO) ? HK_BIG : HK_ONE / s;
+        float f2 = hkMin2(this->m_f1c, f1);
+        float s = f1 + f2;
+        r = (s > HK_ZERO) ? HK_ONE / s : HK_BIG;
     }
     else
     {
