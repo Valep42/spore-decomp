@@ -977,19 +977,25 @@ int FUN_011ebd30(void)
 // 011ebd80 / 011ebdc0: close a file handle / find handle and release the driver
 // record through the filesystem allocator.
 // ---------------------------------------------------------------------------------------------------------
+struct RwFsFreeRequest {                 // the 16-byte record the allocator's slot 2 takes
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	RwFsFreeRequest(void* p) { mPtr = p; mZero0 = 0; mZero1 = 0; mZero2 = 0; }
+};
+struct RwFsAllocatorFree {
+	virtual void slot0();
+	virtual void slot1();
+	virtual void Free(const RwFsFreeRequest& request);
+};
+
 // @ 0x11ebd80
 void __stdcall FUN_011ebd80(void** handle)
 {
 	void* h = *handle;
 	CloseHandle(h);
 
-	unsigned int rec[4];
-	rec[0] = (unsigned int)handle;
-	rec[1] = 0;
-	rec[2] = 0;
-	rec[3] = 0;
-	RwFsAllocator* alloc = (RwFsAllocator*)g_rwFsAllocator;
-	alloc->release(rec);
+	RwFsAllocatorFree* alloc = (RwFsAllocatorFree*)g_rwFsAllocator;
+	alloc->Free(RwFsFreeRequest(handle));
 }
 
 // @ 0x11ebdc0
@@ -999,8 +1005,7 @@ char __stdcall FUN_011ebdc0(void** findHandle)
 	char ok = (char)(FindClose(*findHandle) == 1 ? 0 : -1);
 	ok = (char)(ok + 1);
 
-	unsigned int rec[4] = { (unsigned int)findHandle, 0, 0, 0 };
-	((RwFsAllocator*)g_rwFsAllocator)->release(rec);
+	((RwFsAllocatorFree*)g_rwFsAllocator)->Free(RwFsFreeRequest(findHandle));
 	return ok;
 }
 
