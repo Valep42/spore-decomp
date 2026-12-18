@@ -22,13 +22,12 @@ struct cMover2 {
 void cMover2::Apply()
 {
     float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
-    Vector3 tmp;
-    Vector3& axis = *FUN_0059aed0(&tmp, g_1693dd4, MF(Quaternion, 0x198));
-    Vector3 d;
-    d.y = axis.y * t;
-    d.x = t * axis.x;
-    d.z = axis.z * t;
     Vector3 p;
+    Vector3& axis = *FUN_0059aed0(&p, g_1693dd4, MF(Quaternion, 0x198));
+    Vector3 d;
+    d.x = t * axis.x;
+    d.y = axis.y * t;
+    d.z = axis.z * t;
     p.x = MF(float, 0x18c) + d.x;
     p.y = MF(float, 0x190) + d.y;
     p.z = MF(float, 0x194) + d.z;
