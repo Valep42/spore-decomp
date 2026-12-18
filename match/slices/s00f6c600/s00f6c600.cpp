@@ -110,9 +110,7 @@ void cTerrainEditor_s00f6_c600::RenderQuads(const BrushRaw_s00f6_c800* target, c
         else
             lod = 3;
         TextureMapQuadRTT(verts, n, face, target, res, lod, extra);
-        mQuadCount += n - 2;
-        return;
-    }
+    } else {
     QuadSource_s00f6_c800 q;
     q.mRect[0] = rect[0];
     q.mRect[1] = rect[1];
@@ -130,5 +128,6 @@ void cTerrainEditor_s00f6_c600::RenderQuads(const BrushRaw_s00f6_c800* target, c
     q.m1d0 = 0;
     g_15b0e48.PushFront(&q);
     q.Release();
+    }
     mQuadCount += n - 2;
 }
