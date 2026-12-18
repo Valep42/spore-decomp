@@ -519,10 +519,12 @@ void __cdecl ControllerShiftBlock(void* self, void* oldbase)
     *(u32*)(s + 0x2c) += delta;
     *(u32*)(s + 0x10) += delta;
     *(u32*)(s + 0x14) += delta;
-    u32 a = *(u32*)(s + 0x28);
-    u32 b = *(u32*)(s + 0x0c);
-    *(u32*)(s + 0x28) = (u32)FUN_011ffa40((void*)a);
-    *(u32*)(s + 0x0c) = (u32)FUN_01200800((void*)b);
+    void* v = *(void**)(s + 0x28);
+    v = FUN_011ffa40(v);
+    *(void**)(s + 0x28) = v;
+    v = *(void**)(s + 0x0c);
+    v = FUN_01200800(v);
+    *(void**)(s + 0x0c) = v;
 }
 
 // 011fd900 -- rebind the controller to a new keyframe table
