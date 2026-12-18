@@ -7835,6 +7835,13 @@ bool __cdecl FUN_00d7ac70(CB* cb)
   return true;
 }
 
+// The creature with its stimulus-target part (+0x5a8) as a base class, so a pointer to that part is a
+// derived-to-base conversion of the creature pointer.
+struct CBHeadPart { char pad0[0x5a8]; };
+struct CBStimPart { char mStim5a8[0x38]; };
+struct CBParts : CBHeadPart, CBStimPart {};
+inline CBParts* PartsOf(CB* pCreature) { return reinterpret_cast<CBParts*>(pCreature); }
+
 // @ 0x00d7ac90
 float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
 {
@@ -7851,14 +7858,14 @@ float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
       if (b && (flags & 0x6000000) != 0) return 0.0f;
       if (cb == q) return 0.0f;
       if (q->mbDead != 0) return 0.0f;
-      float d = FUN_00d38a30(1, cb);
-      d = FUN_00d38a30(2, cb);
-      if (!cb->Prox(q, d, 0.0f) &&
-          !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, q, d, 0.0f))
+      float fA = FUN_00d38a30(1, cb);
+      float fB = FUN_00d38a30(2, cb);
+      if (!cb->Prox(q, fA, 0.0f) &&
+          !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, q, fB, 0.0f))
         return 0.0f;
       if (st != 0) ((behavior_stimuli*)st)->GetAny();
       *out = 1;
-      *(void**)((char*)st + 4) = &q->mStim5a8;
+      *(void**)((char*)st + 4) = static_cast<CBStimPart*>(PartsOf(q));
       return 1.0f;
     }
   }
@@ -8538,28 +8545,28 @@ void __cdecl FUN_00d7c090(cSPCreatureBase* pCreature)
 // @ 0x00d7c0f0
 bool __cdecl FUN_00d7c0f0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tConfusedCtx* pCtx, uint32_t, float fDelta)
 {
+    cSPCreatureBase* pSelf = pCreature;
     cSPCreatureBase* pTarget =
-        (cSPCreatureBase*)FUN_00d99500(pCreature->GetTargetAsCreature());
-    if (pTarget == 0)
-        return false;
-
-    float fA = FUN_00d38a30(1, pCreature);
-    float fB = FUN_00d38a30(2, pCreature);
-    if (pCreature->FUN_00c0d560(pTarget, fA, 0.0f))
-        return false;
-    if (pCreature->vc0(pTarget, fB, 0.0f))
-        return false;
-
-    if (pCreature->mLoco.IsNearGoal())
+        (cSPCreatureBase*)FUN_00d99500(pSelf->GetTargetAsCreature());
+    if (pTarget != 0)
     {
-        pCtx->mf00 -= fDelta;
-        if (g_kTiny > pCtx->mf00)
-            return false;
-    }
+        float fA = FUN_00d38a30(1, pSelf);
+        float fB = FUN_00d38a30(2, pSelf);
+        if (!pSelf->FUN_00c0d560(pTarget, fA, 0.0f) && !pSelf->vc0(pTarget, fB, 0.0f))
+        {
+            if (pSelf->mLoco.IsNearGoal())
+            {
+                pCtx->mf00 -= fDelta;
+                if (g_kTiny > pCtx->mf00)
+                    return false;
+            }
 
-    if (pCreature->IsAnimFinished(pCtx->mn10))
-        pCtx->mn10 = pCreature->PlayAnimation(0x3139a5d, 1, -1);
-    return true;
+            if (pSelf->IsAnimFinished(pCtx->mn10))
+                pCtx->mn10 = pSelf->PlayAnimation(0x3139a5d, 1, -1);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00d7c1d0
@@ -10294,10 +10301,10 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
     if (((TCU8)VTFN(m->target, 0x2c / 4))(m->target) != 0)
         return false;
 
-    if (m->state == 2)
+    switch (m->state) {
+    case 2:
         return false;
-
-    if (m->state == 1) {
+    case 1:
         if (m->animHandle == 0) {
             m->animHandle = c->PlayAnimation(m->animId, 1, -1);
             return true;
@@ -10307,9 +10314,7 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
             return true;
         }
         return true;
-    }
-
-    if (m->state == 0) {
+    case 0: {
         const Vec3Pod* a = (const Vec3Pod*)((TCI)VTFN((char*)m->target + 0x34, 0x2c / 4))((char*)m->target + 0x34);
         const Vec3Pod* b = c->mLoco.GetPosition();
         Vec3Pod delta;
@@ -10323,6 +10328,7 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
         if (c->mLoco.IsNearGoal())
             m->state = 1;
         return true;
+    }
     }
 
     return true;
