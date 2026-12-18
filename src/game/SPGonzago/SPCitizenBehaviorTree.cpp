@@ -1397,18 +1397,22 @@ void FUN_00d90f60(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90f90
 namespace SP {
-bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, uint8_t flags, void* a4, void* a5, int* pOut)
+// Retail reads the flag from the fourth stack argument.
+bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t flags, void* a5, int* pOut)
 {
     if (pOut != 0)
         *pOut = 0;
+    bool ok = true;
     p->GetCity();
     cBehaviorAgent* ag = p->mpFB8;
     uint32_t u = p->FUN_00c227b0();
-    if (u > 3)
-        return false;
-    *ag->GetCounter(u) += 1;
-    *pOut = 2 - (int)(flags & 1);
-    return true;
+    if (u <= 3) {
+        *ag->GetCounter(u) += 1;
+        *pOut = (flags & ok) ? 1 : 2;
+    } else {
+        ok = false;
+    }
+    return ok;
 }
 }  // namespace SP
 
