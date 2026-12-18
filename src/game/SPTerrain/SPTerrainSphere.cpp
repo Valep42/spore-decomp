@@ -5607,12 +5607,15 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 }
 
 // @ 0x00f9ada0
-void FUN_00f9ada0(float* dst, const float* src)
+// Returns dst (retail keeps it in EAX throughout, and the caller in 0x00fa6480 uses the result).
+float* FUN_00f9ada0(float* dst, const float* src)
 {
-    float inv = 1.0f / sqrt((double)src[0] * src[0] + (double)src[1] * src[1] + (double)src[2] * src[2]);
+    float inv = 1.0f / sqrt((double)(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]));
+    double y = src[1] * inv;
     dst[0] = src[0] * inv;
+    dst[1] = (float)y;
     dst[2] = src[2] * inv;
-    dst[1] = src[1] * inv;
+    return dst;
 }
 
 // @ 0x00f9adf0
