@@ -2275,11 +2275,10 @@ void MeshBuilder8::addIndices1(int count, const int* values, int delta)
 // @ 0x00718740
 void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int delta)
 {
-    VecN_s0071_8640& v = v188[2 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
+    v188[2 + index].v.insert(v188[2 + index].v.mpEnd, values, values + count, count);
     if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
+        int* p = (int*)v188[2 + index].v.mpEnd - count;
+        while (p != (int*)v188[2 + index].v.mpEnd) {
             *p += delta;
             ++p;
         }
