@@ -1858,23 +1858,34 @@ bool Thresholded::IsBelowZero()
     return 0.0f > m_value2c;
 }
 
+// The part of a creature or tribe that knows where it is; only its position getter is used here.
+struct PositionSource_d4bbd0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3 *GetPosition();                       // +0x2c
+};
+
 // @ 0x00d4bbd0
 Vec3 * __stdcall FUN_00d4bbd0(Vec3 *out)
 {
-    u8 *mode = (u8 *)SP::GetCurrentGameMode();
-    if (mode == &gModeA || mode == &gModeB) {
-        void *src = (mode == &gModeA)
-            ? (u8 *)((void *(__thiscall *)(void *))FUN_00b1fdb0)(SP::NounManager()) + 0xc0
-            : (u8 *)((void *(__thiscall *)(void *))FUN_00bfc5f0)(SP::NounManager()) + 0x120;
-        Vec3 *v = (Vec3 *)((void *(__thiscall *)(void *))((void **)*(void ***)src)[0x2c / 4])(src);
-        out->x = v->x;
-        out->y = v->y;
-        out->z = v->z;
+    const Vec3 *v;
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCreatureMode:
+        v = ((PositionSource_d4bbd0 *)((u8 *)((void *(__thiscall *)(void *))FUN_00b1fdb0)(SP::NounManager()) + 0xc0))->GetPosition();
+        break;
+    case SP::kTribeMode:
+        v = ((PositionSource_d4bbd0 *)((u8 *)((void *(__thiscall *)(void *))FUN_00bfc5f0)(SP::NounManager()) + 0x120))->GetPosition();
+        break;
+    default:
+        out->x = gVec0169e440[0];
+        out->y = gVec0169e440[1];
+        out->z = gVec0169e440[2];
         return out;
     }
-    out->x = gVec0169e440[0];
-    out->y = gVec0169e440[1];
-    out->z = gVec0169e440[2];
+    out->x = v->x;
+    out->y = v->y;
+    out->z = v->z;
     return out;
 }
 
