@@ -174,6 +174,26 @@ void FUN_00e6f940(cEntity* cell, uint32 handle, float f18, float f40, uint32 has
 static inline const int& iMax(const int& a, const int& b) { return a < b ? b : a; }
 static inline const int& iMin(const int& a, const int& b) { return b < a ? b : a; }
 
+// A vector with value-returning operators (the scaled offset below is built from temporaries).
+struct CellVec3 {
+    float x, y, z;
+    CellVec3() {}
+    CellVec3(const float& x_, const float& y_, const float& z_) : x(x_), y(y_), z(z_) {}
+    CellVec3& operator=(const CellVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static inline CellVec3 operator*(const CellVec3& v, float s) { return CellVec3(v.x * s, v.y * s, v.z * s); }
+static inline CellVec3 operator+(const CellVec3& a, const CellVec3& b) { return CellVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline const CellVec3& CellPosition(const cEntity* cell) { return *(const CellVec3*)&cell->mX; }
+
+// The body of 0x00e6f800, which retail has inline in 0x00e6f990.
+static inline void RouteTowardCell(cEntity* cell, uint32 handle, float dt, float f18, float f40,
+                                   uint32 hash, int mode, unsigned char last)
+{
+    cObjectPool& cells = gspCellGame->mCells;
+    cEntity* other = (cEntity*)cells.Get((int)handle);
+    FUN_00e6f660(cell, &other->mX, dt, f18, f40, hash, mode, last);
+}
+
 // ---------------------------------------------------------------- 0x00e6f990
 // @ 0x00e6f990
 void FUN_00e6f990(cEntity* cell, float dt)
@@ -188,12 +208,14 @@ void FUN_00e6f990(cEntity* cell, float dt)
         if (view->id == -1)
             view = &base->def;
         break;
+    case 1:
+        view = &base->def;
+        break;
     case 2:
         view = &base->mode2;
         if (view->id == -1)
             view = &base->def;
         break;
-    case 1:
     default:
         view = &base->def;
         break;
@@ -203,27 +225,18 @@ void FUN_00e6f990(cEntity* cell, float dt)
     int sel = iMin(iMax(lvl, 0), 0x13);
     unsigned idx = FUN_00e56e50(3, sel, cell->mSrcLevel, &cell->mX, view->radius);
     if (idx != 0) {
-        float f18 = GetCellRecord(base)->f18;
-        float f40 = GetCellRecord(base)->f40;
-        uint32 hash = FUN_00e67c40(cell, base);
-        unsigned char extra = GetCellRecord(base)->flag44;
-        cEntity* other = (cEntity*)gspCellGame->mCells.Get((int)idx);
-        FUN_00e6f660(cell, &other->mX, dt, f18, f40, hash, 0, extra);
+        RouteTowardCell(cell, idx, dt,
+                        GetCellRecord(base)->f18, GetCellRecord(base)->f40,
+                        FUN_00e67c40(cell, base), 0, GetCellRecord(base)->flag44);
         return;
     }
 
     cEntity* av = (cEntity*)gspCellGame->mCells.GetSafe(gspCellGame->mAvatarCellIndex);
     if (av) {
-        float pos[3];
-        FUN_00e5eb20(pos, av);
-        float s = av->mScale;
-        float x = pos[0] * s * kTwo + av->mX;
-        float y = av->mY + pos[1] * s * kTwo;
-        float z = av->mZ + pos[2] * s * kTwo;
-        pos[0] = x;
-        pos[1] = y;
-        pos[2] = z;
-        FUN_00e6f660(cell, pos, dt,
+        CellVec3 pos;
+        FUN_00e5eb20(&pos.x, av);
+        pos = CellPosition(av) + pos * av->mScale * kTwo;
+        FUN_00e6f660(cell, &pos.x, dt,
                      GetCellRecord(base)->f18, GetCellRecord(base)->f40,
                      FUN_00e67c40(cell, base), 0, GetCellRecord(base)->flag44);
     }
