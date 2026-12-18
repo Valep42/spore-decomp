@@ -744,6 +744,11 @@ void __fastcall FUN_009abe90(void* self, void* edxUnused, void* species,
 }
 
 // --- EA::LimitStopwatch and the eastl map key helpers used by RestartTimer ---
+union LARGE_INTEGER_ {
+  struct { uint32_t LowPart; int32_t HighPart; };
+  int64_t QuadPart;
+};
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER_* t);
 namespace EA {
 struct Stopwatch {
   Stopwatch(int units, bool bStartImmediately);  // 0x0093a560
@@ -756,14 +761,20 @@ struct LimitStopwatch : Stopwatch {
   LimitStopwatch(int units, bool bStartImmediately) : Stopwatch(units, bStartImmediately) {}
   void SetTimeLimit(uint32_t nLimit, bool bStartImmediately);  // 0x0093a480
   int64_t mnEndTime;        // +0x18  QPC tick deadline
+  static uint64_t GetCPUCycle()
+  {
+    LARGE_INTEGER_ perfCounter;
+    QueryPerformanceCounter(&perfCounter);
+    return (uint64_t)perfCounter.QuadPart;
+  }
+  bool IsTimeUp() const
+  {
+    const int64_t nCurrentTime = (int64_t)GetCPUCycle();
+    return (int64_t)(mnEndTime - nCurrentTime) < 0;
+  }
 };
 }  // namespace EA
 
-union LARGE_INTEGER_ {
-  struct { uint32_t LowPart; int32_t HighPart; };
-  int64_t QuadPart;
-};
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER_* t);
 
 extern "C" void FUN_009aa500();   // eastl::map::lower_bound(out, key), thiscall (ecx = map), ret 8
 extern "C" void FUN_009aa770();   // baked_anim_cache_key::operator=(const key&), thiscall (ecx = destination), ret 4
@@ -781,49 +792,48 @@ bool __fastcall RestartTimer(void* self, void* edxUnused, float seconds) {
   // EA's budget conversion: the microsecond count is rounded (fld; fistp, round-half-to-even) to an
   // int64; SetTimeLimit only keeps the low 32 bits.  A C cast would go through __ftol2, which truncates.
   float usec = seconds * 1000000.0;
-  int64_t ticks = X87RoundToInt64(usec);
+  uint32_t limit = (uint32_t)X87RoundToInt64(usec);
 
   EA::LimitStopwatch sw(3, false);
-  sw.SetTimeLimit((uint32_t)ticks, true);
+  sw.SetTimeLimit(limit, true);
 
+  void* key = &mgr->mLastUpdatedKey;
   void* it;
-  ((void(__thiscall*)(void*, void**, const void*))FUN_009aa500)(&mgr->mBakedAnimCache, &it, &mgr->mLastUpdatedKey);
-  baked_cache_node* end = (baked_cache_node*)&mgr->mBakedAnimCache.mAnchor;
-  if (it == end)
-    it = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
-
-  bool flag = false;
-  void* first = it;
-  bool updated = false;
-  for (;;) {
-    if (it == end) {
-      flag = true;
-      break;
-    }
-    baked_cache_node* node = (baked_cache_node*)it;
-    baked_animation* anim = (baked_animation*)node->val.mpBaked;
-    uint32_t endFrame = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
-    if (anim->field_04 != endFrame) {
-      ((void*(__thiscall*)(void*, void**))FUN_009abbb0)(self, &it);
-      updated = true;
-    }
-    it = RBTreeIncrement((rbtree_node_base*)it);
-    if (it == end)
-      it = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
-    if (it == first && !updated) {
-      flag = false;
-      break;
-    }
-    LARGE_INTEGER_ now;
-    QueryPerformanceCounter(&now);
-    updated = false;
-    int64_t left = sw.mnEndTime - now.QuadPart;
-    if (left < 0) {
-      flag = true;
-      break;
-    }
+  ((void(__thiscall*)(void*, void**, const void*))FUN_009aa500)(&mgr->mBakedAnimCache, &it, key);
+  void* cur = it;
+  void* end = &mgr->mBakedAnimCache.mAnchor;
+  if (cur == end) {
+    cur = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
+    it = cur;
   }
-  if (it != end)
-    ((void(__thiscall*)(void*, const void*))FUN_009aa770)(&mgr->mLastUpdatedKey, (char*)it + 0x10);
-  return flag != 0;
+
+  int updated = 0;
+  void* first = cur;
+  bool result = false;
+  for (;;) {
+    if (cur != end) {
+      baked_animation* anim = (baked_animation*)((baked_cache_node*)cur)->val.mpBaked;
+      uint32_t endFrame = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
+      if (anim->field_04 != endFrame) {
+        ((void*(__thiscall*)(void*, void**))FUN_009abbb0)(self, &it);
+        updated = 1;
+      }
+      cur = RBTreeIncrement((rbtree_node_base*)cur);
+      it = cur;
+      if (cur == end) {
+        cur = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
+        it = cur;
+      }
+      if (cur == first && !updated)
+        break;
+      updated = 0;
+      if (!sw.IsTimeUp())
+        continue;
+    }
+    result = true;
+    break;
+  }
+  if (cur != end)
+    ((void(__thiscall*)(void*, const void*))FUN_009aa770)(key, (char*)cur + 0x10);
+  return result;
 }
