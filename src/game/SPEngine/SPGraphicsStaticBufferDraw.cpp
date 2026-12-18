@@ -104,6 +104,8 @@ struct MeshVector {
   ~MeshVector() { if (mpBegin) operator delete[](mpBegin); }
   void grow(MeshElement* at, MeshElement* src);  // 0x007a44b0
   void push_back(MeshElement* src);              // 0x007a4600
+  bool empty() const { return mpBegin == mpEnd; }
+  MeshElement& back() { return *(mpEnd - 1); }
 };
 struct cStaticBufferRefCount {
   virtual void sb00();  // +0x00
@@ -313,44 +315,42 @@ void MeshVector::push_back(MeshElement* src)
 // @ 0x007a4650
 void cStaticBuffer::SnapshotPending()
 {
-  cStaticBuffer* const d = &g_pStaticBufferDraw->buffer;
-  u32 cursor = (u32)((char*)mVecA.mUnk0c - (char*)mVecA.mUnk08);
-  u32 countA = (u32)((char*)mVecA.mUnk10 - (char*)mVecA.mUnk14);
-  u32 countB;
-  u32 stride;
-  u32 start;
-  if (d->mUnk40 != 0) {
-    stride = (u32)((char*)d->mUnk2c - (char*)d->mDrawVector.mpBegin);
-    start = 0;
-    countB = (u32)((char*)d->mVertexBuffers.mpEnd -
-                   (char*)d->mVertexBuffers.mpBegin);
+  cStaticBufferDraw* const draw = gStaticBufferDraw;
+  MeshElement range;
+  const u32 vbIndex = (u32)((int)(mVecA.mUnk0c - mVecA.mUnk08) >> 2);
+  const int vertexStart = draw->mField14;
+  const int vertexCount = draw->mField10 - vertexStart;
+  range.v0 = vbIndex;
+  range.v1 = vertexStart;
+  range.v2 = vertexCount;
+  int ibIndex;
+  int indexCount;
+  if (draw->mField40) {
+    ibIndex = (int)((u32)mVertexBuffers.mpEnd - (u32)mVertexBuffers.mpBegin) >> 2;
+    range.v4 = draw->mField30;
+    indexCount = draw->mField2c - draw->mField30;
   } else {
-    stride = 0;
-    start = 0xffffffffu;
-    countB = 0;
+    ibIndex = -1;
+    range.v4 = 0;
+    indexCount = 0;
   }
-  mVecA.mUnk18 = 0;
-  d->mUnk40 = 0;
-  d->mVecA.mUnk14 = d->mVecA.mUnk10;
-  d->mDrawVector.mpBegin = (MeshElement*)d->mUnk2c;
+  draw->mField20 = 0;
+  draw->mField40 = 0;
+  draw->mField14 = draw->mField10;
+  range.v5 = indexCount;
+  range.v3 = ibIndex;
+  draw->mField30 = draw->mField2c;
 
-  if (countA != 0 && ((int)stride < 0 || start != 0)) {
-    // Merge with the previous entry when it describes the same contiguous run.
-    if (d->mDrawVector.mpBegin != d->mDrawVector.mpEnd) {
-      MeshElement* const tail = d->mDrawVector.mpEnd - 1;
-      if (start == 0xffffffffu && tail->v0 == cursor) {
-        tail->v2 += countA;
+  if (vertexCount != 0 && (ibIndex < 0 || indexCount != 0)) {
+    // Extend the previous run when it is in the same vertex buffer and neither uses an index buffer.
+    if (!mDrawVector.empty() && ibIndex == -1) {
+      MeshElement& back = mDrawVector.back();
+      if (back.v0 == vbIndex && back.v3 == (u32)ibIndex) {
+        back.v2 += vertexCount;
         return;
       }
     }
-    MeshElement range;
-    range.v0 = cursor;
-    range.v1 = countB;
-    range.v2 = 0;
-    range.v3 = start;
-    range.v4 = stride;
-    range.v5 = countA;
-    d->mDrawVector.push_back(&range);
+    mDrawVector.push_back(&range);
   }
 }
 
