@@ -7820,28 +7820,34 @@ Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
     return out;
 }
 
+struct RefObjPtr_01068530 {
+    RefObj* mpObject;
+    RefObjPtr_01068530(const RefObjPtr_01068530& other) : mpObject(other.mpObject)
+    {
+        if (mpObject != 0)
+            mpObject->AddRef();
+    }
+};
+struct Blk28Info_01068530 {
+    ObjRel* m08; u32 m0c; u32 m10; u32 m14; u32 m18; u8 m1c; u32 m20; u32 m24;
+    Blk28Info_01068530(const Blk28Info_01068530& o) : m08(o.m08), m0c(o.m0c), m10(o.m10), m14(o.m14), m18(o.m18), m1c(o.m1c), m20(o.m20), m24(o.m24) {}
+};
+struct Blk28Value_01068530 {
+    RefObjPtr_01068530 mpRef;
+    u32     m04;
+    Blk28Info_01068530 mInfo;   // +0x08
+
+    void* operator new(size_t, void* where) { return where; }
+    void operator delete(void*, void*) {}
+};
+
 // @ 0x01068530
 void FUN_01068530(Blk28* dst, u32 count, const Blk28* src)
 {
-    if (count == 0) return;
-    do {
-        if (dst != 0) {
-            RefObj* r = src->mpRef;
-            dst->mpRef = r;
-            if (r != 0) r->AddRef();
-            dst->m04 = src->m04;
-            dst->m08 = src->m08;
-            dst->m0c = src->m0c;
-            dst->m10 = src->m10;
-            dst->m14 = src->m14;
-            dst->m18 = src->m18;
-            dst->m1c = src->m1c;
-            dst->m20 = src->m20;
-            dst->m24 = src->m24;
-        }
-        count = count - 1;
-        dst = dst + 1;
-    } while (count != 0);
+    Blk28Value_01068530* first = (Blk28Value_01068530*)dst;
+    const Blk28Value_01068530& value = *(const Blk28Value_01068530*)src;
+    for (; count > 0; --count, ++first)
+        new (first) Blk28Value_01068530(value);
 }
 
 // @ 0x010685a0
