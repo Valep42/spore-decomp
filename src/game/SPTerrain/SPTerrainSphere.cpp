@@ -5160,17 +5160,16 @@ void __fastcall FUN_00f98800(TerrainSphere* self, void* dummy, Vec3* out, Vec3* 
 {
     float h = self->mMap->GetHeightAt(dir);
     const float eps = 1e-8f;
-    float len2 = (float)((double)dir->x * dir->x + (double)dir->y * dir->y + (double)dir->z * dir->z);
+    const Vec3& d = *dir;
+    float len2 = (float)((double)d.x * d.x + (double)d.y * d.y + (double)d.z * d.z);
     float inv = (float)(1.0 / sqrt((double)len2 + eps));
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
-    float rx = x * inv;
-    float ry = y * inv;
-    float rz = z * inv;
-    out->x = h * rx;
-    out->y = h * ry;
-    out->z = h * rz;
+    Vec3 n;
+    n.x = d.x * inv;
+    n.y = d.y * inv;
+    n.z = d.z * inv;
+    out->x = n.x * h;
+    out->y = n.y * h;
+    out->z = n.z * h;
 }
 
 // @ 0x00f98890
