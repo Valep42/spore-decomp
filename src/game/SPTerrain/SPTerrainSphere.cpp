@@ -8095,26 +8095,16 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
 // @ 0x00fa3b30
 void cTerrainSphere_s00fa_3860::FUN_00fa3b30()
 {
-    int i = 0;
-    SphereLightGroup* g = mGroups;
-    do {
-        unsigned n = (unsigned)((unsigned*)g->end - (unsigned*)g->begin);
-        unsigned j = 0;
-        if (n != 0) {
-            do {
-                unsigned* slot = (unsigned*)g->begin + j;
-                unsigned elem = *slot;
-                if (elem != 0) {
-                    unsigned flags = ((SphereGroupEntry*)elem)->mFlags;
-                    if ((flags >> 3) & 1)
-                        FUN_00fa29b0((i << 0x18) | j);
-                }
-                j++;
-            } while (j < (unsigned)((unsigned*)g->end - (unsigned*)g->begin));
+    for (int i = 0; i < 4; i++) {
+        SphereLightGroup* g = &mGroups[i];
+        for (unsigned j = 0; j < (unsigned)((SphereGroupEntry**)g->end - (SphereGroupEntry**)g->begin); j++) {
+            if (((SphereGroupEntry**)g->begin)[j] != 0) {
+                bool bActive = ((((SphereGroupEntry**)g->begin)[j]->mFlags >> 3) & 1) != 0;
+                if (bActive)
+                    FUN_00fa29b0((i << 0x18) | j);
+            }
         }
-        i++;
-        g++;
-    } while (i < 4);
+    }
 }
 
 // @ 0x00fa3ba0
