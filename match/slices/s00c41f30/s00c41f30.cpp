@@ -4,8 +4,8 @@ typedef unsigned int u32;
 struct Vec3_ { u32 x, y, z; };
 
 struct cMotionController {
-    void __thiscall Start(Vec3_* target, void* a, void* b, int flag, int zero);                    // 0x00ac6a10 ret 0x14
-    void __thiscall StartTimed(Vec3_* target, float f1, float f2, void* a, void* b, int flag, int zero); // 0x00ac65d0 ret 0x1c
+    void __thiscall Start(Vec3_* target, void* a, void* b, char flag, int zero);                    // 0x00ac6a10 ret 0x14
+    void __thiscall StartTimed(Vec3_* target, float f1, float f2, void* a, void* b, char flag, int zero); // 0x00ac65d0 ret 0x1c
 };
 cMotionController* __stdcall FUN_00b3d290(void* id, Vec3_* pos);       // 0x00b3d290
 extern "C" char g_1565b54[];                                           // 0x01565b54
