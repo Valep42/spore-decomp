@@ -579,9 +579,8 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
         }
 
         default:
-            emit = 0;
-            if (*p) p++;               // skip the unknown conversion letter
-            goto next;
+            emit = 0;                  // unknown conversion letter: skipped below, nothing emitted
+            break;
         }
 
         if (*p)
@@ -603,7 +602,6 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
             }
         }
 
-    next:
         fmt = p;
         if (*fmt == 0) {
             *dst = 0;
