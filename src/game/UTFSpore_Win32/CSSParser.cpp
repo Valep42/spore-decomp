@@ -1593,16 +1593,14 @@ char CSSTokenReader::MatchString(T c)
     mMatchText.Empty();
     wchar_t term = static_cast<wchar_t>(c);
     for (;;) {
-        wchar_t* p = mpScanPos;
-        if (p < mpScanEnd && *p == term) {
-            mpScanPos = p + 1;
+        if (mpScanPos < mpScanEnd && term == *mpScanPos) {
+            ++mpScanPos;
             return 1;
         }
         if (MatchEscape()) continue;
-        p = mpScanPos;
-        if (p >= mpScanEnd) return 0;
-        ((wstring*)&mMatchText)->push_back(*p);
-        mpScanPos = p + 1;
+        if (mpScanPos >= mpScanEnd) return 0;
+        ((wstring*)&mMatchText)->push_back(*mpScanPos);
+        ++mpScanPos;
     }
 }
 
