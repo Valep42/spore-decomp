@@ -330,17 +330,21 @@ int __stdcall FUN_00b3e860(const Vector3* p, const Vector3* a, const Vector3* b,
     Vector3 r = { p->x - a->x, p->y - a->y, p->z - a->z };
     Vector3 d = { b->x - a->x, b->y - a->y, b->z - a->z };
 
-    // Original emits the dot-product addends y,z,x (numerator) / z,y,x (denominator) under
-    // /fp:fast reassociation; source-level grouping cannot force that order, so this function
-    // stays a scheduling-level byte mismatch (functionally equivalent).
-    float num = Dot(r, d);
-    float den = Dot(d, d);
+    float num = r.y * d.y;
+    num += r.z * d.z;
+    num += r.x * d.x;
+    float den = d.z * d.z;
+    den += d.y * d.y;
+    den += d.x * d.x;
     float t = Clamp(num / den, 0.0f, 1.0f);
 
     *out1 = *p;
-    out2->x = a->x + t * d.x;
-    out2->y = t * d.y + a->y;
-    out2->z = a->z + t * d.z;
+    float x = a->x + d.x * t;
+    float y = d.y * t + a->y;
+    float z = a->z + d.z * t;
+    out2->x = x;
+    out2->y = y;
+    out2->z = z;
     return 1;
 }
 
