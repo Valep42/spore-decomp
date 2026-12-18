@@ -4016,9 +4016,10 @@ void Beh::F3760(int* arg)
     VC3(ms, 0x2c, (int)edi, 0x30c11c7, 0xffffd8f1);
     if (*arg == 0) {
         Ed14* g = *(Ed14**)((char*)DAT_016c7aa4 + 0x14);
-        if (g->F6c0200() == 0)
+        Beh* target = (Beh*)g->F6c0200();
+        if (target == 0)
             return;
-        ((Beh*)g)->F31D0();
+        target->F31D0();
         return;
     }
     FEDFBF0(arg);
