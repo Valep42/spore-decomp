@@ -1006,25 +1006,13 @@ bool FUN_0102aec0(DistObj* self, Vec3* a, Vec3* b)
 // @ 0x0102af80
 extern "C" bool __cdecl FUN_0102af80(void* p1, void* p2) throw(...)
 {
-    if (p1 != 0) {
-        if (((Obj*)p1)->F_cce0()) {
-            if (((Obj*)p1)->F_cdb0(p2)) {
-                return true;
-            }
-        }
-    }
+    if (p1 != 0 && ((Obj*)p1)->F_cce0() && ((Obj*)p1)->F_cdb0(p2))
+        return true;
     bool result = false;
     ((Obj*)SpaceGameGet())->F_inv();
-    if (PlayerHasAnyAutoblaster()) {
+    if ((unsigned char)PlayerHasAnyAutoblaster()) {
         void* v = ((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14();
-        if (v != 0) {
-            if (((Obj*)v)->F_cce0()) {
-                if (((Obj*)v)->F_cdb0(p2)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        result = v != 0 && ((Obj*)v)->F_cce0() && ((Obj*)v)->F_cdb0(p2);
     }
     return result;
 }
