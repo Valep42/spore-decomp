@@ -6,7 +6,9 @@ extern "C" void __cdecl EAFree(void* p);       // 0x00f47380
 extern "C" char g_13ebb38[];   // 0x013ebb38 eastl allocator.h path
 extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 
-struct String8 { char* mpBegin; char* mpEnd; char* mpCap; };
+extern "C" char g_1667bac[];   // 0x01667bac eastl::gEmptyString
+struct StringAllocator { };
+struct String8 { char* mpBegin; char* mpEnd; char* mpCap; StringAllocator mAllocator; };   // eastl::string, 0x10 bytes
 struct MapNode { char pad[0x20]; int mId; };
 struct MapStrFind {
     void Find(MapNode** out, String8* key);   // 0x00b20930 (ret 8)
@@ -21,22 +23,26 @@ extern "C" int __cdecl FUN_00b214e0(const char* name)
     unsigned int len = (unsigned int)(end - name);
     String8 s;
     unsigned int n = len + 1;
+    char* p;
+    char* cap;
     if (n > 1) {
-        s.mpBegin = (char*)EAAllocate(n, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
-        s.mpCap = s.mpBegin + n;
+        p = (char*)EAAllocate(n, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+        cap = p + n;
     } else {
-        s.mpBegin = (char*)0x1667bac;     // retail's empty-string storage is a plain constant here
-        s.mpCap = (char*)0x1667bad;
+        p = g_1667bac;
+        cap = g_1667bac + 1;
     }
-    s.mpEnd = s.mpBegin;
-    memcpy(s.mpBegin, name, end - name);
-    s.mpEnd = s.mpBegin + (end - name);
+    s.mpBegin = p;
+    s.mpEnd = p;
+    s.mpCap = cap;
+    memcpy(p, name, end - name);
+    s.mpEnd = p + (end - name);
     *s.mpEnd = 0;
     MapNode* it;
     g_1568530.Find(&it, &s);
-    if (s.mpCap - s.mpBegin > 1 && s.mpBegin)
-        EAFree(s.mpBegin);
-    if (it == &g_1568534)
-        return -1;
-    return it->mId;
+    if (cap - p > 1 && p)
+        EAFree(p);
+    if (it != &g_1568534)
+        return it->mId;
+    return -1;
 }
