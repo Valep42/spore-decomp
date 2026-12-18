@@ -366,7 +366,7 @@ public:
     void Method7dd0(int, float*, float);                     // 0x006e7dd0
     void Method7ed0(int, uint32_t*, float);                 // 0x006e7ed0
     ~Host3();                                                // 0x006e7f30
-    int  Method7fa0(int index, int value);                   // 0x006e7fa0
+    void Method7fa0(int index, int value);                   // 0x006e7fa0
     void Method8000(int index, float* v, float w);           // 0x006e8000
     void Method8090(int index, int a, float b);              // 0x006e8090
 };
@@ -3122,25 +3122,33 @@ Host3::~Host3()
     }
 }
 
+// One renderer slot as this method sees it: an optional handler object and a byte setting.
+struct Host3SlotHandler_6e7fa0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void Set(int index, int value);                  // +0x10
+};
+struct Host3Slot_6e7fa0 {
+    char                     mPad00[0x50];
+    char                     mValue;                         // +0x50
+    char                     mPad51[0x0f];
+    Host3SlotHandler_6e7fa0* mpHandler;                      // +0x60
+    int                      mPad64;                         // +0x64
+};
+
 // @ 0x006e7fa0
-int Host3::Method7fa0(int index, int value)
+void Host3::Method7fa0(int index, int value)
 {
-    char* base = (char*)(*(int*)((char*)this + 0x1b8));
-    char* e = base + index * 0x68;
-    void* p = *(void**)(e + 0x60);
-    if (p != 0) {
-        VGet fn = (VGet)((void**)(*(void**)p))[0x10 / 4];
-        return fn(p, index, value);
+    Host3Slot_6e7fa0* begin = *(Host3Slot_6e7fa0**)((char*)this + 0x1b8);
+    Host3Slot_6e7fa0* slot = &begin[index];
+    if (slot->mpHandler != 0) {
+        slot->mpHandler->Set(index, value);
+        return;
     }
-    if (index >= 0) {
-        int n = *(int*)((char*)this + 0x1bc) - *(int*)((char*)this + 0x1b8);
-        int count = n / 0x68;
-        if (index < count) {
-            *(char*)(e + 0x50) = (char)value;
-        }
-        return (int)(0x4ec4ec4fu * (unsigned)n);
-    }
-    return (int)this;
+    if (index >= 0 && index < (int)(*(Host3Slot_6e7fa0**)((char*)this + 0x1bc) - begin))
+        slot->mValue = (char)value;
 }
 
 // @ 0x006e8000
