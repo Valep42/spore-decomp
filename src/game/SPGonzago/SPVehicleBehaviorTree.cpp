@@ -637,11 +637,32 @@ static void CallVFloatArg(void* obj, int slot, const void* p, float f)
 {
   ((FnVFP)(*(VTable**)obj)->p[slot / 4])(obj, p, f);
 }
+// eastl::vector<uint32_t> as the ticker uses it: push_back is inline, the grow path is the shared DoInsertValue.
+struct TickerIdVector {
+  uint32_t* mpBegin;          // +0x00
+  uint32_t* mpEnd;            // +0x04
+  uint32_t* mpCap;            // +0x08
+
+  void DoInsertValue(uint32_t* pos, const uint32_t& value);   // 0x004558a0
+  uint32_t* begin() { return mpBegin; }
+  uint32_t* end() { return mpEnd; }
+  void push_back(const uint32_t& value)
+  {
+    if (mpEnd < mpCap)
+      ::new (mpEnd++) uint32_t(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+inline uint32_t* FindId(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+  while ((first != last) && !(*first == value))
+    ++first;
+  return first;
+}
 struct Vector24 {
-  uint8_t   mPad00[0x24];     // +0x00
-  uint32_t* mpBegin;          // +0x24
-  uint32_t* mpEnd;            // +0x28
-  uint32_t* mpCap;            // +0x2c
+  uint8_t        mPad00[0x24];   // +0x00
+  TickerIdVector mIds;           // +0x24
 
   void PushUnique(uint32_t value);   // 0x00dcc300
 };
@@ -4027,23 +4048,8 @@ void BehaviorObj::RemoveNouns()
 // @ 0x00dcc300
 __declspec(noinline) void Vector24::PushUnique(uint32_t value)
 {
-  uint32_t** v = &mpBegin;
-  uint32_t* end = v[1];
-  uint32_t* p = v[0];
-  while (p != end && *p != value)
-    ++p;
-
-  if (p != end)
-    return;
-
-  if (end < v[2]) {
-    uint32_t* slot = end;
-    mpEnd = slot + 1;
-    if (slot != 0)
-      *slot = value;
-  } else {
-    VectorInsertU32(end, &value);
-  }
+  if (FindId(mIds.begin(), mIds.end(), value) == mIds.end())
+    mIds.push_back(value);
 }
 
 // @ 0x00dcc350
