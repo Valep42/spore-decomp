@@ -2035,13 +2035,17 @@ struct cSpaceGame_s0107_a510 {
 cSpaceGame_s0107_a510* FUN_01002bd0();                   // SpaceGameGet
 
 // eastl::hash_set<uint32_t>: the ids of the tools the widget shows
-struct ToolNode_s0107_a510;
+struct ToolNode_s0107_a510 {
+    uint32_t             mValue;                         // +0x00
+    ToolNode_s0107_a510* mpNext;                         // +0x04
+};
 struct ToolTrueType_s0107_a510 {};
 struct ToolIter_s0107_a510 {
     ToolNode_s0107_a510*  mpNode;
     ToolNode_s0107_a510** mpBucket;
     ToolIter_s0107_a510() {}
     explicit ToolIter_s0107_a510(ToolNode_s0107_a510** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    ToolIter_s0107_a510(ToolNode_s0107_a510* node, ToolNode_s0107_a510** bucket) : mpNode(node), mpBucket(bucket) {}
     bool operator!=(const ToolIter_s0107_a510& x) const { return mpNode != x.mpNode; }
 };
 struct ToolInsert_s0107_a510 { ToolIter_s0107_a510 first; bool second; };
@@ -2051,7 +2055,16 @@ struct ToolSet_s0107_a510 {
     uint32_t              mnBucketCount;                 // +0x08
     uint32_t              mnElementCount;                // +0x0c
 
-    ToolIter_s0107_a510   FUN_00a23ef0(const uint32_t& key);                             // find
+    __declspec(noinline) ToolIter_s0107_a510 FUN_00a23ef0(const uint32_t& key)           // find
+    {
+        const uint32_t k = key;
+        const uint32_t n = k % mnBucketCount;
+        for (ToolNode_s0107_a510* node = mpBucketArray[n]; node; node = node->mpNext) {
+            if (node->mValue == k)
+                return ToolIter_s0107_a510(node, mpBucketArray + n);
+        }
+        return ToolIter_s0107_a510(mpBucketArray + mnBucketCount);
+    }
     ToolInsert_s0107_a510 FUN_006758a0(const uint32_t& key, ToolTrueType_s0107_a510);    // DoInsertKey
     ToolIter_s0107_a510   FUN_01078bf0(ToolIter_s0107_a510 it);                          // erase
     ToolIter_s0107_a510   end() { return ToolIter_s0107_a510(mpBucketArray + mnBucketCount); }
@@ -12771,13 +12784,12 @@ __declspec(noinline) void __thiscall SP::cToolWidget::FUN_0107a5b0()
     cInventory_s0107_a510* inventory = FUN_01002bd0()->FUN_00a1ad60();
     if (inventory == 0)
         return;
-    int count = inventory->GetItemCount();
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = inventory->GetItemCount(); i < count; ++i) {
         cToolItem_s0107_a510* item = inventory->GetItem(i);
         uint32_t id = *item->GetKey();
         ToolIter_s0107_a510 it = mShownTools.FUN_00a23ef0(id);
         bool show = IsToolShown(item);
-        if (show != (it != mShownTools.end())) {
+        if (show != (mShownTools.end() != it)) {
             if (show) {
                 FUN_0107a070(item);
                 mShownTools.FUN_006758a0(id, ToolTrueType_s0107_a510());
