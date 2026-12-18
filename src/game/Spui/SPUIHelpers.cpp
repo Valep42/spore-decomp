@@ -1641,16 +1641,17 @@ unsigned char SetWindowShaderCallback(UIWindowInterface* w, ShaderCallbackCtx* p
 }
 
 // @ 0x00806de0
-void SetTooltipText(UIWindowInterface* w, void* text)
+// Retail forwards three stack arguments to the tooltip's SetText, so the function takes four
+// (SPEditorBlockAbilities.cpp calls it as (window, text, int, bool)).
+void SetTooltipText(UIWindowInterface* w, void* text, void* arg, char flag)
 {
     if (w == 0) return;
-    UIWindowInterface* it = w->GetNextWinProc(0);
-    if (it == 0) return;
-    for (;;) {
+    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
         Tooltip* t = static_cast<Tooltip*>(it->Cast(0x3796ce5));
-        if (t != 0) { ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText((wchar_t const*)text, w, 0); return; }
-        it = w->GetNextWinProc(it);
-        if (it == 0) return;
+        if (t != 0) {
+            ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText((wchar_t const*)text, arg, flag);
+            return;
+        }
     }
 }
 
