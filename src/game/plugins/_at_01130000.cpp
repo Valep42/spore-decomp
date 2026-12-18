@@ -837,10 +837,10 @@ void Ctx::FUN_0113af90()
 // @ 0x0113afc0
 uint32_t FUN_0113afc0(uint32_t* p)
 {
-    long long v = 0;
+    uint32_t v = 0;
     if (*p != 0)
-        v = (long long)F((uint8_t*)*p, 4);
-    return (uint32_t)(int)v * 0x50 + 0x138;
+        v = (uint32_t)F((uint8_t*)*p, 4);
+    return v * 0x50 + 0x138;
 }
 
 struct Rec_s0113_b000 { uint32_t pad0; struct Sys_s0113_b000* self; void* src; };
