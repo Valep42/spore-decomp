@@ -104,10 +104,12 @@ inline void* operator new(size_t nSize, const char* pName, int a, int b, int c, 
 {
     return operator new[](nSize, pName, a, b, (char const*)c, d);
 }
-uint32_t GetTrailEffectId();
+struct cProjectileQuery_s00c9_c2b0 {
+    int FUN_00c9c2b0();             // 0x00c9c2b0: the trail effect id (+0x230)
+};
 struct FlakData {
     uint8_t mPad[0x518];
-    void* mpEffect;                 // 0x518
+    cProjectileQuery_s00c9_c2b0* mpEffect;   // 0x518
 };
 // ---- items of slice s00cc22c0 end
 
@@ -296,8 +298,9 @@ cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
     else
         pData = nullptr;
 
-    if (((FlakData*)pData)->mpEffect != nullptr) {
-        uint32_t nEffectId = GetTrailEffectId();
+    cProjectileQuery_s00c9_c2b0* pSource = ((FlakData*)pData)->mpEffect;
+    if (pSource != nullptr) {
+        uint32_t nEffectId = pSource->FUN_00c9c2b0();
         pView->mpEffect->CreateEffectRef(nEffectId, 0, 0);
     }
     pView->mpEffect->SetEffectScale(0, 2048.0f);
