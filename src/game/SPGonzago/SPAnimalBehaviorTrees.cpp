@@ -8096,11 +8096,10 @@ bool __cdecl FUN_00d7b630(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
     tStimulus* pStim = (tStimulus*)pCreature->mpBehaviorTree->mStimuli.Play(0x8000, 0);
     if (pStim != 0)
     {
-        int32_t nAnim = pStim->mn0c;
-        pCtx->mn00 = nAnim;
+        pCtx->mn00 = pStim->mn0c;
         pCtx->mn04 = 0;
         pCtx->mn08 = 0;
-        return pCreature->vb4(nAnim) != 0;
+        return pCreature->vb4(pCtx->mn00) != 0;
     }
     return false;
 }
