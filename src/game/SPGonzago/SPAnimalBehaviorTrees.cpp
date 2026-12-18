@@ -9329,29 +9329,27 @@ float __cdecl IsFarFromLeader(int* pCreature, double, unsigned int, behavior_sti
 {
     cCreatureBase_s00d7_d370* pSelf = (cCreatureBase_s00d7_d370*)pCreature;
     cCommunity_s00d7_d370* pCommunity = NounManager()->FUN_00b23a40(pSelf->v4c());
-    if (!pCommunity)
-        return 0.0f;
-
-    cCreatureBase_s00d7_d370* pLeader = (cCreatureBase_s00d7_d370*)pCommunity->GetLeader();
-    if (pLeader->mbDead)
-        return 0.0f;
-
-    float radius = gGravityRadius;
-    Vector3* pLeaderPos = pLeader->mLocation.v2c();
-    Vector3* pSelfPos = pSelf->mLocation.v2c();
-    float dx = pSelfPos->x - pLeaderPos->x;
-    float dy = pSelfPos->y - pLeaderPos->y;
-    float dz = pSelfPos->z - pLeaderPos->z;
-    if (!(radius * radius < dx * dx + dy * dy + dz * dz))
-        return 0.0f;
-
-    if (pStimuli)
-        pStimuli->GetAny();
-    rbHandled = true;
-    pStimuli->mpTarget = pLeader;
-    pStimuli->mnRadius = SseRoundToInt(radius * 0.5f);
-    pStimuli->mn1c = 0;
-    return 1.0f;
+    if (pCommunity) {
+        cCreatureBase_s00d7_d370* pLeader = (cCreatureBase_s00d7_d370*)pCommunity->GetLeader();
+        if (!pLeader->mbDead) {
+            float radius = gGravityRadius;
+            Vector3* pLeaderPos = pLeader->mLocation.v2c();
+            Vector3* pSelfPos = pSelf->mLocation.v2c();
+            float dx = pSelfPos->x - pLeaderPos->x;
+            float dy = pSelfPos->y - pLeaderPos->y;
+            float dz = pSelfPos->z - pLeaderPos->z;
+            if (dx * dx + dy * dy + dz * dz > radius * radius) {
+                if (pStimuli)
+                    pStimuli->GetAny();
+                rbHandled = true;
+                pStimuli->mpTarget = pLeader;
+                pStimuli->mnRadius = SseRoundToInt(radius * 0.5f);
+                pStimuli->mn1c = 0;
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
 }
 }  // namespace SP
 
@@ -12438,6 +12436,16 @@ void FUN_00d872d0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
     }
 }
 
+// Drops the reference a slot holds and leaves the slot empty.
+static inline void ReleaseRef(void*& rRef)
+{
+    if (rRef) {
+        void* p = rRef;
+        rRef = 0;
+        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
+    }
+}
+
 // @ 0x00d87320
 u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
 {
@@ -12447,11 +12455,7 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
         state->m28.p = 0;
     }
     state->m4.u = 0x10;
-    if (state->m8.p) {
-        void* p = state->m8.p;
-        state->m8.p = 0;
-        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
-    }
+    ReleaseRef(state->m8.p);
     state->m10.u = 0xffffffff;
     state->m18.bytes.b18 = 0;
     state->m18.bytes.b19 = 0;
@@ -12483,12 +12487,15 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
             state->m20 = anim->m0C;
         }
     }
-    if (state->m8.p == 0 && state->m1C.p == 0)
+    void** slot;
+    if (state->m8.p != 0 || state->m1C.p != 0) {
+        slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
+                           : (void**)((u8*)state->m1C.p + 0x68);
+        if (!(((u8)(creature->mB58 >> 9) & 1) || *slot == 0 || *slot == creature))
+            return 0;
+    } else {
         return 0;
-    void** slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
-                              : (void**)((u8*)state->m1C.p + 0x68);
-    if (!(((creature->mB58 >> 9) & 1) || *slot == 0 || *slot == creature))
-        return 0;
+    }
     void* old = *slot;
     if (creature != old) {
         ((void (__thiscall*)(void*))VT(creature)[0 / 4])(creature);
@@ -12507,13 +12514,15 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
                 return 0;
         }
     }
-    if (state->m8.p && ((creature->mB58 >> 9) & 1)) {
-        state->m24 = 0;
-        return 1;
-    }
-    state->m24 = 1;
+    state->m24 = (state->m8.p && ((u8)(creature->mB58 >> 9) & 1)) ? 0 : 1;
     return 1;
 }
+
+// The node's object with its +0x34 part as a base class, so a pointer to that part is a derived-to-base
+// conversion of the object pointer.
+struct cAnimObjHeadPart { u8 pad00[0x34]; };
+struct cAnimObjParts : cAnimObjHeadPart, cSub34 {};
+inline cAnimObjParts* PartsOf(cAnimObj* pObject) { return reinterpret_cast<cAnimObjParts*>(pObject); }
 
 // @ 0x00d874e0
 void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
@@ -12525,25 +12534,21 @@ void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
 
     if (state->m18.bytes.b18) {
         if (state->m8.p) {
-            cAnimObj* o = (cAnimObj*)state->m8.p;
-            MOPS(creature)->FUN_00c15d50(&o->m34, 0, 0);
-            if (o->m148 & 1) {
-                void* nm = FUN_00b3d300();
-                MOPS(nm)->FUN_00b225d0(o);
-            }
+            MOPS(creature)->FUN_00c15d50(static_cast<cSub34*>(PartsOf((cAnimObj*)state->m8.p)), 0, 0);
+            if (((cAnimObj*)state->m8.p)->m148 & 1)
+                MOPS(FUN_00b3d300())->FUN_00b225d0(state->m8.p);
         }
         state->m18.bytes.b18 = 0;
     }
 
-    void** slot = nullptr;
-    if (state->m8.p)
-        slot = (void**)((u8*)state->m8.p + 0x108);
-    else if (state->m1C.p)
-        slot = (void**)((u8*)state->m1C.p + 0x68);
-    if (slot != nullptr && *slot == creature && *slot != 0) {
-        void* old = *slot;
-        *slot = 0;
-        ((void (__thiscall*)(void*))VT(old)[4 / 4])(old);
+    if (state->m8.p != 0 || state->m1C.p != 0) {
+        void** slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
+                                  : (void**)((u8*)state->m1C.p + 0x68);
+        if (*slot == creature && *slot != 0) {
+            void* old = *slot;
+            *slot = 0;
+            ((void (__thiscall*)(void*))VT(old)[4 / 4])(old);
+        }
     }
 
     if (state->m0 != 5 && state->m8.p && ((cAnimObj*)state->m8.p)->m16C == 3)
