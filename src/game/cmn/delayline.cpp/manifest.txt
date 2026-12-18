@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/delayline.cpp.cpp  ?CalcChannelPointers@DelayLine@core@audio@rw@@QBEXPAUChannelPointers@234@HH@Z  0114d9f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
