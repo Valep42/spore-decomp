@@ -407,14 +407,23 @@ extern "C" void __cdecl FUN_00cd7d10();   // 0x00cd7d10 CreateGameDataVector
 extern "C" void __cdecl FUN_00d3d420();   // 0x00d3d420
 extern "C" void __cdecl FUN_00acdff0();   // 0x00acdff0
 extern "C" void __cdecl FUN_00b1e500();   // 0x00b1e500
+extern "C" void __cdecl FUN_00accbb0();   // 0x00accbb0
 void __fastcall FUN_00bd7900(int* param_1)
 {
     ((Fn_x_v)*(void**)(*param_1 + 0x24))(param_1);
-    void* nm = FUN_00b3d300();
-    int* v = ((NounMgrCreate*)nm)->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    int* a = ((NounMgrCreate*)FUN_00b3d300())->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                      (void*)FUN_00acdff0, (void*)FUN_00b1e500, 0x18c43e8);
-    int n = (v[2] - v[1]) >> 2;
-    for (int i = 0; i < n; ++i) {
+    unsigned int na = (unsigned int)((a[2] - a[1]) >> 2);
+    for (unsigned int i = 0; i < na; ++i) {
+        void* noun = ((NounMgrCreate*)FUN_00b3d300())->CreateNoun(0x2a37e35);
+        if (noun)
+            ((Fn_i_vi)*(void**)(*(int*)noun + 0x0c))(noun, 0x2a37e34);
+        FUN_00bd7400();
+    }
+    int* b = ((NounMgrCreate*)FUN_00b3d300())->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                     (void*)FUN_00accbb0, (void*)FUN_00b1e500, 0x18c6d19);
+    unsigned int nb = (unsigned int)((b[2] - b[1]) >> 2);
+    for (unsigned int i = 0; i < nb; ++i) {
         void* noun = ((NounMgrCreate*)FUN_00b3d300())->CreateNoun(0x2a37e35);
         if (noun)
             ((Fn_i_vi)*(void**)(*(int*)noun + 0x0c))(noun, 0x2a37e34);
