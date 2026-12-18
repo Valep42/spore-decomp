@@ -171,12 +171,11 @@ void Arena::Release()
         it.Detach();
     }
     if (m_slot != 0) {
-        ArenaOwner* pOwner = (ArenaOwner*)m_slot;
-        ArenaField* pMap = pOwner->f;
+        ArenaField* pMap = ((ArenaOwner*)m_slot)->f;
         ArenaDictEntry* pEntry[2];
         ((EcxCtx*)pMap)->FUN_011e3a60(pEntry, &m_id);
         if (pEntry[0] != (ArenaDictEntry*)(pMap->base + pMap->count * 2))
-            pOwner->FUN_011e3ed0((int)this);
+            ((ArenaOwner*)m_slot)->FUN_011e3ed0((int)this);
     }
 }
 
